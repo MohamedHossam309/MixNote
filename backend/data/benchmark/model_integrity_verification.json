@@ -1,0 +1,11 @@
+{
+  "model_dir": "D:\\Projects\\New folder\\backend\\data\\models\\whisper-egyptian-code-switching",
+  "weights_file": "D:\\Projects\\New folder\\backend\\data\\models\\whisper-egyptian-code-switching\\model.safetensors",
+  "size_bytes": 1617825448,
+  "expected_size_bytes": 1617825448,
+  "calculated_sha256": "50a9a1cba2ca8c4889b2cc4fcfb7b6b294aecc4d900868da5a462923ff420364",
+  "expected_sha256": "50a9a1cba2ca8c4889b2cc4fcfb7b6b294aecc4d900868da5a462923ff420364",
+  "verified": true,
+  "tensor_count": 587,
+  "verification_time_seconds": 3.37
+}

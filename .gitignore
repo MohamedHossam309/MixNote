@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Node
+node_modules/
+frontend/node_modules/
+
+# Build
+frontend/dist/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Application Data (runtime, not committed)
+backend/data/uploads/
+backend/data/processing/
+backend/data/models/
+backend/data/exports/
+backend/data/*.db
+backend/data/*.db-wal
+backend/data/*.db-shm
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Logs
+*.log
+logs/

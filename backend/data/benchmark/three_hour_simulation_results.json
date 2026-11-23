@@ -1,0 +1,12 @@
+{
+  "simulation_type": "mock_asr_long_pipeline",
+  "audio_duration_seconds": 10800,
+  "total_chunks": 568,
+  "db_chunks_committed": 568,
+  "elapsed_seconds": 0.08,
+  "initial_ram_mb": 60.24,
+  "final_ram_mb": 61.24,
+  "memory_delta_mb": 1.0,
+  "measured_rtf_baseline": 0.838,
+  "projected_real_inference_hours": 2.51
+}

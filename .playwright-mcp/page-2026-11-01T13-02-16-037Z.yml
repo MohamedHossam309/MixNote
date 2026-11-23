@@ -1,0 +1,59 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e10]:
+      - generic [ref=e11]: MixNote
+      - generic [ref=e12]: استوديو التفريغ الصوتي بالذكاء الاصطناعي
+    - navigation [ref=e13]:
+      - link "لوحة التحكم" [ref=e14] [cursor=pointer]:
+        - /url: /
+      - link "تفريغ جديد" [ref=e21] [cursor=pointer]:
+        - /url: /upload
+      - link "طابور المعالجة" [ref=e26] [cursor=pointer]:
+        - /url: /queue
+      - link "السجل والمكتبة" [ref=e32] [cursor=pointer]:
+        - /url: /history
+      - link "الإعدادات" [ref=e37] [cursor=pointer]:
+        - /url: /settings
+    - generic [ref=e42]:
+      - button "English (LTR)" [ref=e43]
+      - button "فاتح (Light)" [ref=e49]
+      - button "طي القائمة" [ref=e57]
+  - generic [ref=e60]:
+    - banner [ref=e61]:
+      - generic [ref=e62]: Backend Online (127.0.0.1:8000)
+      - link "بدء تفريغ ملف جديد" [ref=e67] [cursor=pointer]:
+        - /url: /upload
+    - main [ref=e71]:
+      - generic [ref=e72]:
+        - generic [ref=e73]:
+          - heading "رفع تسجيل صوتي أو مرئي" [level=1] [ref=e74]
+          - paragraph [ref=e75]: "الصيغ المدعومة: MP3, WAV, M4A, AAC, FLAC, OGG, OPUS, MP4, MKV, MOV, WEBM"
+        - generic [ref=e76]:
+          - generic [ref=e78] [cursor=pointer]:
+            - generic [ref=e83]:
+              - paragraph [ref=e84]: اسحب وأفلت الملف الصوتي أو المرئي هنا
+              - paragraph [ref=e85]: أو اضغط لتصفح الملفات من جهازك
+            - paragraph [ref=e86]: Audio (MP3, WAV, M4A, FLAC...) & Video (MP4, MKV, MOV, WEBM)
+          - generic [ref=e87]:
+            - generic [ref=e88]: إعدادات التفريغ الصوتي
+            - generic [ref=e93]:
+              - generic [ref=e94]:
+                - text: محرك التفريغ (ASR Engine)
+                - combobox [ref=e95]
+                - paragraph [ref=e96]: Fine-tuned specifically for Egyptian Arabic + English technical code-switching.
+              - generic [ref=e97]:
+                - text: النموذج (Model)
+                - combobox [ref=e98]
+              - generic [ref=e99]:
+                - text: جهاز الحساب (Device)
+                - combobox [ref=e100]:
+                  - option "تلقائي (GPU إن توفرت ذاكرة كافية)" [selected]
+                  - option "معالج الرسوميات (NVIDIA GPU) (No GPU Detected)" [disabled]
+                  - option "المعالج المركزي (CPU)"
+              - generic [ref=e101]:
+                - text: نمط التفريغ
+                - generic [ref=e102]:
+                  - button "تنسيق منظم ومقروء (Clean Formatting)" [ref=e103]
+                  - button "تفريغ حرفي دقيق (Verbatim)" [ref=e104]
+                - paragraph [ref=e105]: يقوم بتقسيم الكلام لفقرات منطقية وضبط الترقيم دون حذف أو تغيير أي كلمة.
+          - button "بدء التفريغ الآن" [disabled] [ref=e107]

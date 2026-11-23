@@ -1,0 +1,60 @@
+/* Bidirectional and Mixed-Language Typography Rules */
+
+.transcript-content {
+  unicode-bidi: plaintext;
+  text-align: start;
+  line-height: 1.9;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.transcript-chunk {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+
+.transcript-editor {
+  unicode-bidi: plaintext;
+  text-align: start;
+  line-height: 1.85;
+  tab-size: 4;
+}
+
+/* Ensure isolated bidirectional runs don't leak punctuation */
+bdi, .bdi-inline {
+  unicode-bidi: isolate;
+}
+
+/* Direction-aware start and end alignments */
+[dir="rtl"] {
+  font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+}
+
+[dir="ltr"] {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* Monospace code / timestamp numbers */
+.font-mono-numbers {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* Subtle modern scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.4);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(156, 163, 175, 0.6);
+}

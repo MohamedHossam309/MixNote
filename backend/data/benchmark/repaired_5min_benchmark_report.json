@@ -1,0 +1,76 @@
+{
+  "audio_duration_seconds": 333.98,
+  "total_processing_seconds": 147.96,
+  "overall_rtf": 0.443,
+  "chunks_count": 18,
+  "total_words": 605,
+  "top_word_frequencies": [
+    [
+      "يعني",
+      24
+    ],
+    [
+      "على",
+      17
+    ],
+    [
+      "انت",
+      14
+    ],
+    [
+      "في",
+      13
+    ],
+    [
+      "ما",
+      10
+    ],
+    [
+      "عن",
+      9
+    ],
+    [
+      "..",
+      7
+    ],
+    [
+      "و",
+      7
+    ],
+    [
+      "السلام",
+      6
+    ],
+    [
+      "مش",
+      6
+    ]
+  ],
+  "max_single_word_freq_pct": 3.97,
+  "glossary_suggestions_count": 5,
+  "glossary_samples": [
+    [
+      "scanning",
+      "Scanning"
+    ],
+    [
+      "شودان",
+      "Shodan"
+    ],
+    [
+      "shodan",
+      "Shodan"
+    ],
+    [
+      "Remote Code Execution",
+      "RCE"
+    ],
+    [
+      "Remote Code execution",
+      "RCE"
+    ]
+  ],
+  "avg_system_cpu_pct": 50.4,
+  "avg_process_cpu_pct": 46.9,
+  "sample_excerpt": "ومشاهدها بشكل عام، فهو تنفيذك على شرطات المساعدين. ومثلاً عن أول ما يجعلّي رسالة سوفي. فإنما تبعتش Add، بس يعني ابعت Message وقول لي في مشكلة واحدين ثلاثة، انت بتبعت Add هتستنانى يعني قابل Add هو بعدين. يعني قابل أد وقعدين. إيه بعت الرسال على طول البيضوية يا جماعة، الناس اللى موجودة في LinkedIn؟ أنا هدي نصيحة ليك، يعنى لو ما تجي تبعت لحد في LinkedIn، أنا بشوف الحوار دا كتير أوي، يعني أول ما أنت .."
+}

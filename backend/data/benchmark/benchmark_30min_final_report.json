@@ -1,0 +1,232 @@
+{
+  "job_id": "35b5b3ab-5895-42ff-93aa-19350c23a839",
+  "filename": "2026-10-23 15-07-54_30min_benchmark.wav",
+  "audio_duration_seconds": 1799.999,
+  "wall_duration_seconds": 849.13,
+  "overall_rtf": 0.472,
+  "resource_profile": "balanced",
+  "total_chunks": 102,
+  "completed_chunks": 102,
+  "failed_chunks": 0,
+  "total_words_generated": 2966,
+  "raw_text_character_length": 14764,
+  "suspicious_chunks_count": 0,
+  "suspicious_chunks": [],
+  "top_word_frequencies": [
+    [
+      "ال",
+      130
+    ],
+    [
+      "في",
+      76
+    ],
+    [
+      "يعني",
+      73
+    ],
+    [
+      "..",
+      55
+    ],
+    [
+      "على",
+      54
+    ],
+    [
+      "انت",
+      49
+    ],
+    [
+      "اللي",
+      47
+    ],
+    [
+      "و",
+      34
+    ],
+    [
+      "ده",
+      29
+    ],
+    [
+      "ما",
+      27
+    ],
+    [
+      "مش",
+      27
+    ],
+    [
+      "فيه",
+      24
+    ],
+    [
+      "هو",
+      24
+    ],
+    [
+      "من",
+      24
+    ],
+    [
+      "أو",
+      24
+    ]
+  ],
+  "max_single_word_freq_percentage": 4.38,
+  "glossary_suggestions_count": 6,
+  "glossary_suggestions_found": [
+    [
+      "scanning",
+      "Scanning",
+      "cybersecurity"
+    ],
+    [
+      "remote code execution",
+      "RCE",
+      "cybersecurity"
+    ],
+    [
+      "ان ماب",
+      "Nmap",
+      "cybersecurity"
+    ],
+    [
+      "exploit",
+      "Exploitation",
+      "cybersecurity"
+    ],
+    [
+      "exploit",
+      "Exploitation",
+      "cybersecurity"
+    ],
+    [
+      "http",
+      "HTTP",
+      "protocol"
+    ]
+  ],
+  "beginning_samples": [
+    {
+      "chunk_index": 0,
+      "start_time": 0.0,
+      "end_time": 22.482,
+      "duration": 22.482,
+      "word_count": 54,
+      "text": "حاجة أصلا لا علاقة بالمجال عموما انت يعني فيه سؤال بتدور في بالك عايز أني عليه، ابعتلي على طول على ديس كرد و انا اول ما شوفي رسالة هارض عليك لأ ماتبعتش ad بس يعني ابعت message وقول لي في مشكلة واحدين تلاتة، ما انت بتبعت ad هتستنانى يعني قابل ال ad هو بعدين"
+    },
+    {
+      "chunk_index": 1,
+      "start_time": 20.482,
+      "end_time": 39.87,
+      "duration": 19.388,
+      "word_count": 45,
+      "text": "يعني اقبل الـAd وقعدين. يعني ابعت الرسالة على بطول البيضاوية جماعة الناس اللي موجودة في LinkedIn، أنا دي نصحة ليك، يعني لما تجي تبعت لحد في LinkedIn أنا بشوف الحوار ده كتير أوى، يعني أول ما أنت .. يعني انت رايحت تسأل حد على حاجة،"
+    },
+    {
+      "chunk_index": 2,
+      "start_time": 37.87,
+      "end_time": 57.831,
+      "duration": 19.961,
+      "word_count": 47,
+      "text": "بتسأل حد على حاجة عندك سؤال او عندك استفسار بخصوص مثلا وليكن انت بتقدم على وظيف فما تخشش لحد وتقوله السلام عليكم متمشي عشان أنا الحوار دا يعني أنت جرب الحوامر دا مع نفسك كدا وشوف تخيلها انت كدا معادي يقولك السلام علیکم والرسالة دى جايلك مثلا"
+    },
+    {
+      "chunk_index": 8,
+      "start_time": 141.901,
+      "end_time": 161.693,
+      "duration": 19.792,
+      "word_count": 21,
+      "text": "بص يا شباب المرة اللي فاتت احنا تكلمنا على صراحة جزئية ال .. ال scanning و ال inhumeration كنت نتكلمني على"
+    }
+  ],
+  "middle_samples": [
+    {
+      "chunk_index": 45,
+      "start_time": 809.995,
+      "end_time": 828.394,
+      "duration": 18.399,
+      "word_count": 34,
+      "text": "ال database. وهكذا يعني او جيت هب بينزلوا ال .. و ياريت يا جامعة اللي يجي يشغل أو يرن جايبة من جيت هوب او جايبها من أي مكان عموما حاول تبص على الكود نفسه"
+    },
+    {
+      "chunk_index": 48,
+      "start_time": 863.008,
+      "end_time": 881.236,
+      "duration": 18.228,
+      "word_count": 32,
+      "text": "يعني فيه ممكن يترجط حد شغال في في شركة. يعني بتخيل واحد اصلا و دي هو aware بالسكورتي مش بقولك انا واحد بقى ماعرفش اي حاجة هتديك. لأ انا واحد aware بال"
+    },
+    {
+      "chunk_index": 50,
+      "start_time": 896.623,
+      "end_time": 916.688,
+      "duration": 20.065,
+      "word_count": 47,
+      "text": "بيعمل أي حاجة تخليه يقدر ياخد access عند الرجل ده، يعني كده يعني ده ده يعنى حاجه أساسية في مجالنا، ما نفعش تصدم أي tool، أي script، أي حجة عموما في الدنيا من غير، من عامياني كدا، من غيرة ما تبقى فاهمي شغالها ازاي أو بتعمل إيه؟"
+    },
+    {
+      "chunk_index": 52,
+      "start_time": 933.008,
+      "end_time": 943.171,
+      "duration": 10.163,
+      "word_count": 5,
+      "text": "على الاسئلة سخلونا نحل ده."
+    }
+  ],
+  "end_samples": [
+    {
+      "chunk_index": 92,
+      "start_time": 1623.831,
+      "end_time": 1643.831,
+      "duration": 20.0,
+      "word_count": 2,
+      "text": "وردت تانيه"
+    },
+    {
+      "chunk_index": 95,
+      "start_time": 1677.831,
+      "end_time": 1696.246,
+      "duration": 18.415,
+      "word_count": 3,
+      "text": "ترجمة نانسي قنقر"
+    },
+    {
+      "chunk_index": 98,
+      "start_time": 1732.683,
+      "end_time": 1751.877,
+      "duration": 19.194,
+      "word_count": 52,
+      "text": "طبعا دي حاجة من الحاجات اللى هتقابلك انه هو انت مش ورد list واحدة اللى قطار توصل بيا ال hidden direct إذا انت بتجرب كذا وردي list و ممكن تلاقي ورود list واحدة يعني جايبة كل حاجه بس انت على حسب ال scope انت من وجه نظرك انت وانت شايف ال application"
+    },
+    {
+      "chunk_index": 101,
+      "start_time": 1787.046,
+      "end_time": 1799.999,
+      "duration": 12.953,
+      "word_count": 4,
+      "text": "أصدقى ممكن تعمل في"
+    }
+  ],
+  "overlap_sample": {
+    "chunk_08": {
+      "chunk_index": 8,
+      "start_time": 141.901,
+      "end_time": 161.693,
+      "duration": 19.792,
+      "word_count": 21,
+      "text": "بص يا شباب المرة اللي فاتت احنا تكلمنا على صراحة جزئية ال .. ال scanning و ال inhumeration كنت نتكلمني على"
+    },
+    "chunk_09": {
+      "chunk_index": 9,
+      "start_time": 159.693,
+      "end_time": 178.92,
+      "duration": 19.227,
+      "word_count": 32,
+      "text": "كنتكلمنا على على شودن وازي نستخدمه في بعض ال .. في بعدي بتاعتنا وحاجات برضه خارج .. خارق عن ال .. وفي ده ويه مش مجرد ان انت بتستخدامه عشان تسيرش على"
+    },
+    "overlap_duration": 2.0
+  }
+}

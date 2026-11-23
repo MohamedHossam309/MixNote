@@ -1,0 +1,478 @@
+{
+  "job_id": "35b5b3ab-5895-42ff-93aa-19350c23a839",
+  "filename": "2026-10-23 15-07-54_30min_benchmark.wav",
+  "total_chunks_in_db": 102,
+  "total_audio_duration_nominal": 1799.999,
+  "sum_of_chunk_durations": 2001.999,
+  "total_overlaps_count": 101,
+  "overlap_duration_range": [
+    2.0,
+    2.0
+  ],
+  "total_gaps_count": 0,
+  "gaps_found": [],
+  "empty_chunks_count": 0,
+  "empty_chunks": [],
+  "temporal_sorting_issues": [],
+  "raw_text_length_naive_join": 14990,
+  "raw_text_length_deduped_assembly": 14783,
+  "stored_db_raw_text_length": 14764,
+  "stored_db_formatted_text_length": 14749,
+  "naive_vs_stored_match": false,
+  "deduped_vs_stored_match": false,
+  "boundary_dedup_actions_count": 16,
+  "boundary_dedup_actions": [
+    {
+      "chunk_pair": [
+        6,
+        7
+      ],
+      "prev_suffix": "وكلنا سبب يعنى مافيش حد هيقولك أنا يعني",
+      "next_prefix_before": "يعني التنين المجرنح اللي ما يعني مش مابش",
+      "next_prefix_after": "التنين المجرنح اللي ما يعني مش مابش مني",
+      "removed_words": "يعني",
+      "removed_count": 1
+    },
+    {
+      "chunk_pair": [
+        9,
+        10
+      ],
+      "prev_suffix": "مش مجرد ان انت بتستخدامه عشان تسيرش على",
+      "next_prefix_before": "تسيرش على devices انت ممكن تستخدم شهودن أو",
+      "next_prefix_after": "devices انت ممكن تستخدم شهودن أو يعني ما",
+      "removed_words": "تسيرش على",
+      "removed_count": 2
+    },
+    {
+      "chunk_pair": [
+        12,
+        13
+      ],
+      "prev_suffix": "في العالم كله والخدمات الشغالة شغالها PHP. ففي",
+      "next_prefix_before": "ففي حد researcher تطلع أعلن يعني عن فيه",
+      "next_prefix_after": "حد researcher تطلع أعلن يعني عن فيه أن",
+      "removed_words": "ففي",
+      "removed_count": 1
+    },
+    {
+      "chunk_pair": [
+        13,
+        14
+      ],
+      "prev_suffix": "ترن أوامر، تنفذ أوامرا على ال server المصابع",
+      "next_prefix_before": "ال server المصابع يعني و دي حاجة كبيرة",
+      "next_prefix_after": "يعني و دي حاجة كبيرة جدا دي حاجه",
+      "removed_words": "ال server المصابع",
+      "removed_count": 3
+    },
+    {
+      "chunk_pair": [
+        36,
+        37
+      ],
+      "prev_suffix": "كان فيه وقت إن إحنا عندنا أسبوع كامل",
+      "next_prefix_before": "عندنا أسبوع كامل أني أنا عارف إن انت",
+      "next_prefix_after": "أني أنا عارف إن انت قريدي في الجامعة",
+      "removed_words": "عندنا أسبوع كامل",
+      "removed_count": 3
+    },
+    {
+      "chunk_pair": [
+        38,
+        39
+      ],
+      "prev_suffix": "واحد كان بيسألني عن حاجات تخص الشغل بتاعنا.",
+      "next_prefix_before": "الشغل بتاعنا وحد كان بيسأل عن مشكلة في",
+      "next_prefix_after": "وحد كان بيسأل عن مشكلة في challenge بس",
+      "removed_words": "الشغل بتاعنا",
+      "removed_count": 2
+    },
+    {
+      "chunk_pair": [
+        47,
+        48
+      ],
+      "prev_suffix": "أنت ال hackers ممكن تهاجر برضه يعني فيه",
+      "next_prefix_before": "يعني فيه ممكن يترجط حد شغال في في",
+      "next_prefix_after": "ممكن يترجط حد شغال في في شركة. يعني",
+      "removed_words": "يعني فيه",
+      "removed_count": 2
+    },
+    {
+      "chunk_pair": [
+        48,
+        49
+      ],
+      "prev_suffix": "اي حاجة هتديك. لأ انا واحد aware بال",
+      "next_prefix_before": "أنا واحد aware بال security وتلاقي في ناس",
+      "next_prefix_after": "security وتلاقي في ناس بتترجيته هتترجيته ازاي دا",
+      "removed_words": "أنا واحد aware بال",
+      "removed_count": 4
+    },
+    {
+      "chunk_pair": [
+        57,
+        58
+      ],
+      "prev_suffix": "كدا عليه من ال browser ممكن نعمل إيه؟",
+      "next_prefix_before": "ممكن نعمل إيه؟ نجدها ال in-map، نشوف ال",
+      "next_prefix_after": "نجدها ال in-map، نشوف ال open ports اللى",
+      "removed_words": "ممكن نعمل إيه؟",
+      "removed_count": 3
+    },
+    {
+      "chunk_pair": [
+        60,
+        61
+      ],
+      "prev_suffix": "اللي دخلة للport دا و أنا عملت كده",
+      "next_prefix_before": "انا عملت كده كان ال .. http بديته",
+      "next_prefix_after": "كان ال .. http بديته ال IP ده",
+      "removed_words": "انا عملت كده",
+      "removed_count": 3
+    },
+    {
+      "chunk_pair": [
+        65,
+        66
+      ],
+      "prev_suffix": "ترجمة نانسي قنقر",
+      "next_prefix_before": "ترجمة نانسي قنقر",
+      "next_prefix_after": "",
+      "removed_words": "ترجمة نانسي قنقر",
+      "removed_count": 3
+    },
+    {
+      "chunk_pair": [
+        83,
+        84
+      ],
+      "prev_suffix": "الكيووردي دي بتحطها في المكان اللي انت عايزه.",
+      "next_prefix_before": "اللي انت عايزه. فاحنا هنا في فاص دي",
+      "next_prefix_after": "فاحنا هنا في فاص دي في اول في",
+      "removed_words": "اللي انت عايزه.",
+      "removed_count": 3
+    },
+    {
+      "chunk_pair": [
+        84,
+        85
+      ],
+      "prev_suffix": "fruit forcing دير في ال .. في ال",
+      "next_prefix_before": "ال .. في ال .. فى ال ..",
+      "next_prefix_after": ".. فى ال .. فى هم directory بس",
+      "removed_words": "ال .. في ال",
+      "removed_count": 4
+    },
+    {
+      "chunk_pair": [
+        89,
+        90
+      ],
+      "prev_suffix": "أسامي فويلات مش directories يعنى، عايش تعمله على",
+      "next_prefix_before": "على وليكن وها كزا. فانت يعني ال ..",
+      "next_prefix_after": "وليكن وها كزا. فانت يعني ال .. تبريدي",
+      "removed_words": "على",
+      "removed_count": 1
+    },
+    {
+      "chunk_pair": [
+        93,
+        94
+      ],
+      "prev_suffix": "ترجمة نانسي قنقر",
+      "next_prefix_before": "ترجمة نانسي قنقر",
+      "next_prefix_after": "",
+      "removed_words": "ترجمة نانسي قنقر",
+      "removed_count": 3
+    },
+    {
+      "chunk_pair": [
+        98,
+        99
+      ],
+      "prev_suffix": "من وجه نظرك انت وانت شايف ال application",
+      "next_prefix_before": "شايف ال application بتبص تشوف هل هو يستاهل",
+      "next_prefix_after": "بتبص تشوف هل هو يستاهل مثلا انت استاضي",
+      "removed_words": "شايف ال application",
+      "removed_count": 3
+    }
+  ],
+  "untreated_boundary_overlap_tokens": [
+    {
+      "chunk_pair": [
+        0,
+        1
+      ],
+      "prev_tail": "يعني قابل ال ad هو بعدين",
+      "next_head": "يعني اقبل الـAd وقعدين. يعني ابعت",
+      "shared_tokens": [
+        "يعني"
+      ],
+      "dedup_triggered": false
+    },
+    {
+      "chunk_pair": [
+        1,
+        2
+      ],
+      "prev_tail": "انت رايحت تسأل حد على حاجة،",
+      "next_head": "بتسأل حد على حاجة عندك سؤال",
+      "shared_tokens": [
+        "حاجه",
+        "حد",
+        "على"
+      ],
+      "dedup_triggered": false
+    },
+    {
+      "chunk_pair": [
+        2,
+        3
+      ],
+      "prev_tail": "السلام علیکم والرسالة دى جايلك مثلا",
+      "next_head": "والرسالة دي جايلك مثلا في وقت",
+      "shared_tokens": [
+        "والرساله",
+        "انت",
+        "جايلك",
+        "مثلا"
+      ],
+      "dedup_triggered": false
+    },
+    {
+      "chunk_pair": [
+        3,
+        4
+      ],
+      "prev_tail": "لأ انت قولته ليه عليهم السلام",
+      "next_head": "اللي انت قولته السلام عليكم السلام",
+      "shared_tokens": [
+        "انت",
+        "قولته",
+        "السلام"
+      ],
+      "dedup_triggered": false
+    },
+    {
+      "chunk_pair": [
+        4,
+        5
+      ],
+      "prev_tail": "ليه تعطل نفسك و كمان الرجل",
+      "next_head": "وكمان الراجل يعني ما هوهما يعني",
+      "shared_tokens": [
+        "يعني"
+      ],
+      "dedup_triggered": false
+    },
+    {
+      "chunk_pair": [
+        5,
+        6
+      ],
+      "prev_tail": "عن حياته، اعمل اللي انت عايظه",
+      "next_head": "حياته، اعمل اللي انت عايزه بس",
+      "shared_tokens": [
+        "حياته",
+        "انت",
+        "اعمل",
+        "اللي"
+      ],
+      "dedup_triggered": false
+    },
+    {
+      "chunk_pair": [
+        8,
+        9
+      ],
+      "prev_tail": "و ال inhumeration كنت نتكلمني على",
+      "next_head": "كنتكلمنا على على شودن وازي نستخدمه",
+      "shared_tokens": [
+        "",
+        "ال",
+        "على"
+      ],
+      "dedup_triggered": false
+    },
+    {
+      "chunk_pair": [
+        10,
+        11
+      ],
+      "prev_tail": "CVs يعني موجودة في مواقع تانية.",
+      "next_head": "موقع تانية معرفش انتوا يعني aware",
+      "shared_tokens": [
+        "يعني",
+        "تانيه"
+      ],
+      "dedup_triggered": false
+    },
+    {
+      "chunk_pair": [
+        11,
+        12
+      ],
+      "prev_tail": "أن في صغرتين critical لـ PHP",
+      "next_head": "الـ PHP طبعا لو محدش عارف",
+      "shared_tokens": [
+        "php"
+      ],
+      "dedup_triggered": false
+    },
+    {
+      "chunk_pair": [
+        14,
+        15
+      ],
+      "prev_tail": "result ايه هي المواقع اللى موجودة",
+      "next_head": "المواقع اللي موجود فيها ال ..",
+      "shared_tokens": [
+        "المواقع",
+        "ال"
+      ],
+      "dedup_triggered": false
+    }
+  ],
+  "target_pairs": [
+    {
+      "chunk1": {
+        "index": 7,
+        "start": 124.228,
+        "end": 143.901,
+        "text": "يعني التنين المجرنح اللي ما يعني مش مابش مني يعني. فخلوكم كده لما تجد يدخل لحد بقعد له ال message بتاعتك واضحة فيها كل حالة هو ان شاء الله هيرض عليك أن كان مين هو؟ مش انا مش بكلام عن نفسي بس."
+      },
+      "chunk2": {
+        "index": 8,
+        "start": 141.901,
+        "end": 161.693,
+        "text_raw": "بص يا شباب المرة اللي فاتت احنا تكلمنا على صراحة جزئية ال .. ال scanning و ال inhumeration كنت نتكلمني على",
+        "text_deduped": "بص يا شباب المرة اللي فاتت احنا تكلمنا على صراحة جزئية ال .. ال scanning و ال inhumeration كنت نتكلمني على"
+      },
+      "overlap_duration_s": 2.0,
+      "dedup_happened": false
+    },
+    {
+      "chunk1": {
+        "index": 8,
+        "start": 141.901,
+        "end": 161.693,
+        "text": "بص يا شباب المرة اللي فاتت احنا تكلمنا على صراحة جزئية ال .. ال scanning و ال inhumeration كنت نتكلمني على"
+      },
+      "chunk2": {
+        "index": 9,
+        "start": 159.693,
+        "end": 178.92,
+        "text_raw": "كنتكلمنا على على شودن وازي نستخدمه في بعض ال .. في بعدي بتاعتنا وحاجات برضه خارج .. خارق عن ال .. وفي ده ويه مش مجرد ان انت بتستخدامه عشان تسيرش على",
+        "text_deduped": "كنتكلمنا على على شودن وازي نستخدمه في بعض ال .. في بعدي بتاعتنا وحاجات برضه خارج .. خارق عن ال .. وفي ده ويه مش مجرد ان انت بتستخدامه عشان تسيرش على"
+      },
+      "overlap_duration_s": 2.0,
+      "dedup_happened": false
+    },
+    {
+      "chunk1": {
+        "index": 44,
+        "start": 791.534,
+        "end": 811.995,
+        "text": "الـ Services اللي شغالة، ال versions بتاعتها زي ما كنا من كلام دلوقتي كان فيه B2B version مفروض لياها صغارات دلوتي فانت لو لقيت ال B2P version الفولينية دى ليها صاغرة معينة بتحاول تسرش على ال PUC exploit بتاعة على Google على exploit database"
+      },
+      "chunk2": {
+        "index": 45,
+        "start": 809.995,
+        "end": 828.394,
+        "text_raw": "ال database. وهكذا يعني او جيت هب بينزلوا ال .. و ياريت يا جامعة اللي يجي يشغل أو يرن جايبة من جيت هوب او جايبها من أي مكان عموما حاول تبص على الكود نفسه",
+        "text_deduped": "ال database. وهكذا يعني او جيت هب بينزلوا ال .. و ياريت يا جامعة اللي يجي يشغل أو يرن جايبة من جيت هوب او جايبها من أي مكان عموما حاول تبص على الكود نفسه"
+      },
+      "overlap_duration_s": 2.0,
+      "dedup_happened": false
+    },
+    {
+      "chunk1": {
+        "index": 45,
+        "start": 809.995,
+        "end": 828.394,
+        "text": "ال database. وهكذا يعني او جيت هب بينزلوا ال .. و ياريت يا جامعة اللي يجي يشغل أو يرن جايبة من جيت هوب او جايبها من أي مكان عموما حاول تبص على الكود نفسه"
+      },
+      "chunk2": {
+        "index": 46,
+        "start": 826.394,
+        "end": 848.005,
+        "text_raw": "على ال code نفسه او بما انك يعني معانا دلوقتي ال AI حاولت تخلي ال AI يعمل analyze ال code لان مش مش شرط ان ال .. ال .. دي تبقى حاجة safe ان انت تستخدمها بعض الأحيان ع فكرة يعنى فيه topic كده صارش على ما هتلاقي فيه article كدى على medium اعتقدته",
+        "text_deduped": "على ال code نفسه او بما انك يعني معانا دلوقتي ال AI حاولت تخلي ال AI يعمل analyze ال code لان مش مش شرط ان ال .. ال .. دي تبقى حاجة safe ان انت تستخدمها بعض الأحيان ع فكرة يعنى فيه topic كده صارش على ما هتلاقي فيه article كدى على medium اعتقدته"
+      },
+      "overlap_duration_s": 2.0,
+      "dedup_happened": false
+    },
+    {
+      "chunk1": {
+        "index": 49,
+        "start": 879.236,
+        "end": 898.623,
+        "text": "أنا واحد aware بال security وتلاقي في ناس بتترجيته هتترجيته ازاي دا بقى هترجاته عن طريق حاجة زي كده زي زي .. زي معمولة public و تخلي الناس تستخدمها و و يفاجأ انه لأ ال script اللي معامل فيه زى ان هو بيعمل backdoor عنده او shell"
+      },
+      "chunk2": {
+        "index": 50,
+        "start": 896.623,
+        "end": 916.688,
+        "text_raw": "بيعمل أي حاجة تخليه يقدر ياخد access عند الرجل ده، يعني كده يعني ده ده يعنى حاجه أساسية في مجالنا، ما نفعش تصدم أي tool، أي script، أي حجة عموما في الدنيا من غير، من عامياني كدا، من غيرة ما تبقى فاهمي شغالها ازاي أو بتعمل إيه؟",
+        "text_deduped": "بيعمل أي حاجة تخليه يقدر ياخد access عند الرجل ده، يعني كده يعني ده ده يعنى حاجه أساسية في مجالنا، ما نفعش تصدم أي tool، أي script، أي حجة عموما في الدنيا من غير، من عامياني كدا، من غيرة ما تبقى فاهمي شغالها ازاي أو بتعمل إيه؟"
+      },
+      "overlap_duration_s": 2.0,
+      "dedup_happened": false
+    },
+    {
+      "chunk1": {
+        "index": 50,
+        "start": 896.623,
+        "end": 916.688,
+        "text": "بيعمل أي حاجة تخليه يقدر ياخد access عند الرجل ده، يعني كده يعني ده ده يعنى حاجه أساسية في مجالنا، ما نفعش تصدم أي tool، أي script، أي حجة عموما في الدنيا من غير، من عامياني كدا، من غيرة ما تبقى فاهمي شغالها ازاي أو بتعمل إيه؟"
+      },
+      "chunk2": {
+        "index": 51,
+        "start": 914.688,
+        "end": 935.008,
+        "text_raw": "ما تبقى فاهم يشغل ازاي او بتعمل ايه؟ الناس اللي باسأل في ال chat انا هرد على الاسئلة سي",
+        "text_deduped": "ما تبقى فاهم يشغل ازاي او بتعمل ايه؟ الناس اللي باسأل في ال chat انا هرد على الاسئلة سي"
+      },
+      "overlap_duration_s": 2.0,
+      "dedup_happened": false
+    },
+    {
+      "chunk1": {
+        "index": 97,
+        "start": 1710.291,
+        "end": 1734.683,
+        "text": "مابقا بس"
+      },
+      "chunk2": {
+        "index": 98,
+        "start": 1732.683,
+        "end": 1751.877,
+        "text_raw": "طبعا دي حاجة من الحاجات اللى هتقابلك انه هو انت مش ورد list واحدة اللى قطار توصل بيا ال hidden direct إذا انت بتجرب كذا وردي list و ممكن تلاقي ورود list واحدة يعني جايبة كل حاجه بس انت على حسب ال scope انت من وجه نظرك انت وانت شايف ال application",
+        "text_deduped": "طبعا دي حاجة من الحاجات اللى هتقابلك انه هو انت مش ورد list واحدة اللى قطار توصل بيا ال hidden direct إذا انت بتجرب كذا وردي list و ممكن تلاقي ورود list واحدة يعني جايبة كل حاجه بس انت على حسب ال scope انت من وجه نظرك انت وانت شايف ال application"
+      },
+      "overlap_duration_s": 2.0,
+      "dedup_happened": false
+    },
+    {
+      "chunk1": {
+        "index": 98,
+        "start": 1732.683,
+        "end": 1751.877,
+        "text": "طبعا دي حاجة من الحاجات اللى هتقابلك انه هو انت مش ورد list واحدة اللى قطار توصل بيا ال hidden direct إذا انت بتجرب كذا وردي list و ممكن تلاقي ورود list واحدة يعني جايبة كل حاجه بس انت على حسب ال scope انت من وجه نظرك انت وانت شايف ال application"
+      },
+      "chunk2": {
+        "index": 99,
+        "start": 1749.877,
+        "end": 1770.973,
+        "text_raw": "شايف ال application بتبص تشوف هل هو يستاهل مثلا انت استاضي معاه ورود ديست كبيرة ولا لا? يعني في بعض الحيان انت بتحتاج ان انت اتغير ال word list انت بسويقها عشان ممكن ما تلاقيش ال director زي انت عايزها موجودة",
+        "text_deduped": "بتبص تشوف هل هو يستاهل مثلا انت استاضي معاه ورود ديست كبيرة ولا لا? يعني في بعض الحيان انت بتحتاج ان انت اتغير ال word list انت بسويقها عشان ممكن ما تلاقيش ال director زي انت عايزها موجودة"
+      },
+      "overlap_duration_s": 2.0,
+      "dedup_happened": true
+    }
+  ],
+  "srt_cues_count": 102,
+  "vtt_cues_count": 102
+}

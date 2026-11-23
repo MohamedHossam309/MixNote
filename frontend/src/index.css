@@ -1,0 +1,29 @@
+@import "tailwindcss";
+@import "./styles/bidi.css";
+
+:root {
+  --font-arabic: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+  --font-latin: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+}
+
+html[dir="rtl"] {
+  font-family: var(--font-arabic);
+}
+
+html[dir="ltr"] {
+  font-family: var(--font-latin);
+}
+
+#root {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
