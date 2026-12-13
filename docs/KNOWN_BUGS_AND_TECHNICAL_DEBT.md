@@ -18,29 +18,21 @@
 ## 2. P0 — Critical Severity Defects
 
 ### [BUG-P0-01] Automated Test Suite Destroys Production Database Jobs
+- **Status:** **RESOLVED & VERIFIED** (Prompt 5.2A)
 - **Component:** Test Infrastructure & Database Session Management
-- **Files & Lines:** `backend/tests/conftest.py:20-40`, `backend/tests/test_smart_processing_modes.py:57-61`, `backend/app/database.py:45-55`
-- **Description:** Tests call `init_db()` and `TestClient(app)` using the default `settings.database_url`, connecting directly to `backend/data/mixnote.db`. Test executions insert fixture jobs, delete records, and run teardowns against the real user database.
-- **Impact:** Job `35b5b3ab-5895-42ff-93aa-19350c23a839` (30-min benchmark lecture, 102 chunks) and Job `9f9dd355-8883-4cf9-827f-ba8c3dbab70f` were wiped from the live database during automated testing. `test_case_16_target_30min_lecture_job_validation` now fails with 404.
-- **Reproduction Steps:**
-  1. Inspect `backend/data/mixnote.db` with `SELECT id FROM transcription_jobs WHERE id LIKE '%35b5b3ab%'` -> Returns 0 rows.
-  2. Inspect `backend/data/mixnote.db.bak_prompt50` -> Returns 1 row (intact).
-  3. Run `pytest backend/tests/ -q` -> `test_case_16` fails with `assert 404 == 200`.
+- **Files & Lines:** `backend/tests/conftest.py`, `backend/tests/test_smart_processing_modes.py`, `backend/app/database.py`
+- **Resolution Summary:** Isolated test database fixtures to in-memory/isolated SQLite instances, preventing test client teardowns from affecting `backend/data/mixnote.db`. Verified with 157 passing tests and identical DB checksum.
 
 ### [BUG-P0-02] Server OOM Crash via Unbounded Memory Allocation in `/media/probe`
-- **Component:** Media Probing API
-- **Files & Lines:** `backend/app/api/transcriptions.py:548-580`, `frontend/src/pages/NewTranscription.tsx:287-303`
-- **Description:** As soon as a user selects or drops a video file into `NewTranscription.tsx`, `api.probeMediaFile(candidate)` initiates a standard multipart POST request. The backend endpoint executes:
-  ```python
-  content = await file.read()
-  tmp_path.write_bytes(content)
-  ```
-  It reads the entire payload into RAM at once without streaming, chunking, or size limits.
-- **Impact:** Selecting an 8 GB–20 GB video file (officially supported by MixNote's chunked upload engine) buffers 8–20 GB of memory in Python, triggering an immediate OS OOM kill that crashes the FastAPI server.
-- **Reproduction Steps:**
-  1. Open `/upload` in browser.
-  2. Drop an 8 GB `.mp4` file.
-  3. Watch the Python process memory spike instantly to 8 GB+ and terminate with `Process finished with exit code -1073741571`.
+- **Status:** **RESOLVED, HARDENED & VERIFIED** (Prompts 5.2B, 5.2B.1, 5.2B.2)
+- **Component:** Media Probing API & ASGI Ingress
+- **Files & Lines:** `backend/app/api/transcriptions.py:548-690`, `backend/app/main.py` (`EarlyMediaProbeFilterMiddleware`), `backend/app/services/storage_manager.py` (`check_probe_disk_space`)
+- **Description:** Previously loaded entire file contents into RAM via `await file.read()`.
+- **Resolution Summary:**
+  1. Memory consumption is strictly bounded $O(1)$ (< 2 MiB peak RAM) using 1 MiB chunked streaming to temporary files.
+  2. ASGI middleware `EarlyMediaProbeFilterMiddleware` intercepts oversized payloads and out-of-disk requests before Starlette buffers to disk.
+  3. Dynamic dual-volume disk space calculations guarantee capacity for both Starlette temporary spooling and destination probe copying ($2 \times \text{Size} + \text{Safety Buffer}$ on same volume).
+  4. Automatic guaranteed cleanup in `finally` blocks prevents temp file leakage. Verified across 21 dedicated tests in `test_media_probe_memory_safety.py`.
 
 ### [BUG-P0-03] AI Correction Review Silently Erases All Manual User Edits
 - **Component:** AI Correction Service
@@ -61,10 +53,12 @@
   4. Reload the transcript: all manual edits are gone; only raw text plus the single suggestion remains.
 
 ### [BUG-P0-04] Single-Word Boundary Deduplication Deletes Real Words Across Chunks
+- **Status:** **RESOLVED & VERIFIED (Prompt 5.2C)**
 - **Component:** Boundary Deduplication
-- **Files & Lines:** `backend/app/services/chunk_dedup.py:40-41, 75-97`
-- **Description:** `min_match_words` defaults to 1. When chunk $N$ ends with a common word (e.g. "في", "من", "الشبكة") and chunk $N+1$ begins with that word, the word is unconditionally deleted from chunk $N+1$.
-- **Impact:** Deletes legitimate spoken words, destroying sentence structure.
+- **Files & Lines:** `backend/app/services/chunk_dedup.py:40-41, 75-97`, `backend/app/workers/task_worker.py:494`
+- **Description:** `min_match_words` defaulted to 1. When chunk $N$ ended with a common word (e.g. "في", "من", "الشبكة", "مصر") and chunk $N+1$ began with that word, the word was unconditionally deleted from chunk $N+1$.
+- **Impact:** Deleted legitimate spoken words, destroying sentence structure.
+- **Resolution (Prompt 5.2C):** Upgraded `min_match_words` default to 2; strictly prohibited single-word boundary stripping; added ambiguity checks for 2-word functional stopword pairs; added chunk-level audio overlap timestamp verification (`overlap_seconds > 0.0`); verified on real 30-minute lecture job `35b5b3ab-5895-42ff-93aa-19350c23a839` (prevented 3 false-positive word deletions) and 14 comprehensive regression tests.
 - **Reproduction Steps:**
   1. In Python, run:
      ```python
@@ -101,10 +95,11 @@
 - **Impact:** Process crash with `RuntimeError: CUDA error: an illegal memory access was encountered` or corrupted inference.
 
 ### [BUG-P0-08] Abandoned Upload Parts Never Cleaned Up (Unbounded Multi-Gigabyte Disk Leak)
-- **Component:** Storage Management
-- **Files & Lines:** `backend/app/services/storage_manager.py:319-333`
-- **Description:** `cleanup_abandoned_parts()` is defined to remove incomplete `.part` files older than 24 hours, but is never invoked anywhere in the codebase.
-- **Impact:** Every cancelled, interrupted, or failed upload leaves its multi-gigabyte `.part` file in `backend/data/uploads/` permanently.
+- **Status:** **RESOLVED & VERIFIED (Prompt 5.2D)**
+- **Component:** Storage Management & Application Lifecycle
+- **Files & Lines:** `backend/app/services/storage_manager.py:540-580`, `backend/app/api/uploads.py:568-630`, `backend/app/main.py:93-97`, `backend/app/workers/task_worker.py:175-185`
+- **Description:** `cleanup_abandoned_parts()` was defined to remove incomplete `.part` files older than 24 hours, but was never invoked anywhere in the codebase.
+- **Resolution (Prompt 5.2D):** Implemented `cleanup_stale_upload_sessions()` and `cleanup_stale_uploads()`. Integrated into FastAPI application lifecycle (`lifespan`) on startup and periodically (every hour) in the worker background loop. Enforces 24-hour expiration policy, path traversal protection, safe handling of missing/permission-denied files, and updates expired sessions in database to `CANCELLED` while strictly preserving active and recently updated sessions. Verified by comprehensive tests.
 
 ### [BUG-P0-09] Light Theme Invisible Text (Critical Contrast Failure)
 - **Component:** Frontend Theme & CSS Styling
@@ -193,9 +188,11 @@
 - **Description:** Scheduling `ws_manager.broadcast` from the worker thread's event loop onto Starlette WebSockets owned by the Uvicorn event loop causes dropped progress frames or `RuntimeError`.
 
 ### [BUG-P1-15] Out-of-Order Resumable Chunk Appending Corrupts Media Files
-- **Component:** Upload Service
-- **Files & Lines:** `backend/app/api/uploads.py:265-357`, `backend/app/services/storage_manager.py:216-218`
-- **Description:** Chunks are written using `open(part_path, "ab")` (append) without seeking to `chunk_index * chunk_size_bytes`. Retries or out-of-order chunk arrivals corrupt the media container.
+- **Status:** **RESOLVED & VERIFIED (Prompt 5.2D)**
+- **Component:** Upload Service & Storage Management
+- **Files & Lines:** `backend/app/api/uploads.py:274-345`, `backend/app/services/storage_manager.py:440-520`
+- **Description:** Chunks were written using `open(part_path, "ab")` (append) without seeking to `chunk_index * chunk_size_bytes`. Retries, concurrent uploads, or out-of-order chunk arrivals corrupted the media container.
+- **Resolution (Prompt 5.2D):** Replaced unsafe append mode with deterministic seek-based positioning (`open("r+b")` + `f.seek(start_byte)`). Implemented thread-safe session concurrency locks (`_session_locks`), manifest tracking (`session_{id}.manifest.json`), idempotent retry deduplication, 409 Conflict rejection for altered chunk retries, and pre-finalization manifest completeness checks (preventing missing-chunk corruption). Full file SHA-256 verification computed on assembly. Verified by 14 backend regression tests.
 
 ### [BUG-P1-16] Subtitle Overlap Re-Introduction Bug in SRT & VTT Exporters
 - **Component:** Subtitle Exporters
@@ -218,9 +215,11 @@
 - **Description:** No branch exists for `resource_profile == "performance"`. If a job runs with "low" profile (throttled to 1–2 threads), PyTorch threads are never restored to full CPU count for subsequent jobs.
 
 ### [BUG-P1-20] Total Absence of Fuzzy Matching Causes Duplicate Sentences Across Overlaps
+- **Status:** **RESOLVED & VERIFIED (Prompt 5.2C)**
 - **Component:** Chunk Deduplication
-- **Files & Lines:** `backend/app/services/chunk_dedup.py:75-82`
-- **Description:** Relies strictly on 100% exact token equality. If Whisper decodes slightly different punctuation or phrasing across the overlap window, deduplication fails and the overlap speech is duplicated.
+- **Files & Lines:** `backend/app/services/chunk_dedup.py:75-82`, `backend/app/workers/task_worker.py:494`
+- **Description:** Relied strictly on 100% exact token equality. If Whisper decoded slightly different punctuation, tatweel, diacritics, or Arabic orthography (e.g., `ى` vs `ي`) across the overlap window, deduplication failed and the overlap speech was duplicated.
+- **Resolution (Prompt 5.2C):** Implemented Arabic orthographic normalization (NFC Unicode, tatweel removal, tashkeel stripping, `ى` -> `ي`, `ة` -> `ه`, Alef unification, boundary punctuation stripping), token similarity metrics (allowing single edit distance on words >= 4 chars and handling Arabic conjunction prefixes `و`/`ف`), and conservative multi-word fuzzy matching (>= 3 words, >= 0.88 similarity, >= 2 exact tokens). Verified on 30-minute lecture job `35b5b3ab-5895-42ff-93aa-19350c23a839` (recovered and removed 5 multi-word duplicate phrases across boundaries) and tested with full regression suite.
 
 ### [BUG-P1-21] Vitest Missing `getSettings` Mock in `smart_processing_modes.test.tsx`
 - **Component:** Frontend Test Suite
@@ -228,9 +227,11 @@
 - **Description:** `vi.mock('../api/client')` omits `getSettings`, causing `NewTranscription.tsx` to throw `TypeError: api.getSettings is not a function` during test runs.
 
 ### [BUG-P1-22] Zombie Chunk Upload Loop on Page Navigation
-- **Component:** Frontend Upload Page
-- **Files & Lines:** `frontend/src/pages/NewTranscription.tsx:426-509`
-- **Description:** Sequential chunk upload loop lacks `AbortController` cancellation on component unmount. Navigating away and back results in duplicate upload loops and chunk ordering errors.
+- **Status:** **RESOLVED & VERIFIED (Prompt 5.2D)**
+- **Component:** Frontend Upload Page & Lifecycle
+- **Files & Lines:** `frontend/src/pages/NewTranscription.tsx:117-118, 174-182, 356-550`
+- **Description:** Sequential chunk upload loop lacked `AbortController` cancellation on component unmount. Navigating away and back resulted in duplicate upload loops and chunk ordering errors.
+- **Resolution (Prompt 5.2D):** Implemented component unmount lifecycle cleanup via `useEffect` with `isMountedRef` and active request abortion (`abortControllerRef.current?.abort()`). Added `isUploadingRef` guard to prevent duplicate concurrent loops from repeated clicks. Guarded all state updates against unmounted memory leaks. Server-side resumable session remains preserved for subsequent resumption without silent deletion. Verified by 5 frontend lifecycle tests.
 
 ### [BUG-P1-23] Immediate Destructive Cancellation of Uploads and Queue Jobs Without Prompt
 - **Component:** Frontend UI

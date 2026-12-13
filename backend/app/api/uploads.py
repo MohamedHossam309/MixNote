@@ -25,7 +25,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
-from app.database import get_db_session
+from app.database import get_db_session, get_session_factory
 from app.engines.registry import get_engine_registry
 from app.models.db_models import (
     JobStatus,
@@ -222,9 +222,18 @@ async def get_upload_session(
             detail=f"Upload session '{session_id}' not found.",
         )
 
-    # Synchronize with actual .part file on disk
+    # Synchronize with actual manifest and .part file on disk
+    manifest = storage.get_session_manifest(session_id)
     part_path = storage.get_upload_session_part_path(session_id)
-    if part_path.exists():
+    if manifest.get("chunks"):
+        actual_disk_bytes = sum(c["size"] for c in manifest["chunks"].values())
+        valid_chunks = len(manifest["chunks"])
+        if upload_session.status in {UploadSessionStatus.ACTIVE.value, UploadSessionStatus.PAUSED.value, UploadSessionStatus.INTERRUPTED.value}:
+            upload_session.uploaded_bytes = actual_disk_bytes
+            upload_session.uploaded_chunks = valid_chunks
+            await session.commit()
+            await session.refresh(upload_session)
+    elif part_path.exists():
         actual_disk_bytes = part_path.stat().st_size
         if upload_session.status in {UploadSessionStatus.ACTIVE.value, UploadSessionStatus.PAUSED.value, UploadSessionStatus.INTERRUPTED.value}:
             valid_chunks = min(upload_session.total_chunks, actual_disk_bytes // upload_session.chunk_size_bytes)
@@ -289,33 +298,6 @@ async def upload_chunk(
             detail=f"Cannot upload chunk to session with status '{upload_session.status}'.",
         )
 
-    # Check chunk ordering
-    if chunk_index < upload_session.uploaded_chunks:
-        # Idempotent response for already-uploaded chunk (e.g. client retried after network glitch)
-        pct = round((upload_session.uploaded_bytes / upload_session.file_size_bytes) * 100.0, 1)
-        return UploadChunkResponse(
-            session_id=session_id,
-            chunk_index=chunk_index,
-            chunk_bytes=0,
-            uploaded_bytes=upload_session.uploaded_bytes,
-            total_bytes=upload_session.file_size_bytes,
-            uploaded_chunks=upload_session.uploaded_chunks,
-            total_chunks=upload_session.total_chunks,
-            next_chunk_index=upload_session.uploaded_chunks,
-            progress_percentage=min(pct, 100.0),
-            is_complete=(upload_session.uploaded_bytes == upload_session.file_size_bytes),
-            status=upload_session.status,
-        )
-
-    if chunk_index > upload_session.uploaded_chunks:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=(
-                f"Invalid chunk ordering: received chunk {chunk_index}, "
-                f"expected chunk {upload_session.uploaded_chunks}."
-            ),
-        )
-
     # Read binary payload
     if chunk is not None:
         chunk_bytes = await chunk.read()
@@ -328,49 +310,48 @@ async def upload_chunk(
             detail=f"Chunk {chunk_index} is empty (0 bytes).",
         )
 
-    # Validate chunk length
-    start_byte = chunk_index * upload_session.chunk_size_bytes
-    expected_chunk_size = min(
-        upload_session.chunk_size_bytes,
-        upload_session.file_size_bytes - start_byte,
+    # Deterministic chunk write: handles out-of-order, idempotent retry, conflict detection
+    uploaded_bytes, uploaded_chunks, is_complete, is_retry = storage.write_upload_chunk(
+        session_id=session_id,
+        chunk_index=chunk_index,
+        chunk_bytes=chunk_bytes,
+        total_chunks=upload_session.total_chunks,
+        chunk_size_bytes=upload_session.chunk_size_bytes,
+        file_size_bytes=upload_session.file_size_bytes,
     )
-    if len(chunk_bytes) != expected_chunk_size:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=(
-                f"Chunk {chunk_index} size mismatch: received {len(chunk_bytes)} bytes, "
-                f"expected {expected_chunk_size} bytes."
-            ),
-        )
-
-    # Append to disk directly without memory duplication
-    new_total_bytes = storage.append_chunk_data(session_id, chunk_index, chunk_bytes)
 
     # Update session progress
-    upload_session.uploaded_bytes = new_total_bytes
-    upload_session.uploaded_chunks = chunk_index + 1
+    upload_session.uploaded_bytes = uploaded_bytes
+    upload_session.uploaded_chunks = uploaded_chunks
     upload_session.updated_at = _utcnow()
     upload_session.status = UploadSessionStatus.ACTIVE.value
 
-    is_complete = (new_total_bytes == upload_session.file_size_bytes)
     await session.commit()
     await session.refresh(upload_session)
 
-    pct = round((new_total_bytes / upload_session.file_size_bytes) * 100.0, 1)
+    pct = round((uploaded_bytes / upload_session.file_size_bytes) * 100.0, 1)
 
     return UploadChunkResponse(
         session_id=session_id,
         chunk_index=chunk_index,
-        chunk_bytes=len(chunk_bytes),
-        uploaded_bytes=new_total_bytes,
+        chunk_bytes=len(chunk_bytes) if not is_retry else 0,
+        uploaded_bytes=uploaded_bytes,
         total_bytes=upload_session.file_size_bytes,
-        uploaded_chunks=upload_session.uploaded_chunks,
+        uploaded_chunks=uploaded_chunks,
         total_chunks=upload_session.total_chunks,
-        next_chunk_index=upload_session.uploaded_chunks,
+        next_chunk_index=uploaded_chunks,
         progress_percentage=min(pct, 100.0),
         is_complete=is_complete,
         status=upload_session.status,
     )
+
+
+def _to_utc_naive(dt: datetime | None) -> datetime | None:
+    if dt is None:
+        return None
+    if dt.tzinfo is not None:
+        return dt.astimezone(timezone.utc).replace(tzinfo=None)
+    return dt
 
 
 @router.post("/sessions/{session_id}/finalize", response_model=TranscriptionJobSummary)
@@ -393,10 +374,25 @@ async def finalize_upload_session(
             detail=f"Upload session '{session_id}' not found.",
         )
 
+    # Safe repeated finalization: idempotent return of existing job
     if upload_session.status == UploadSessionStatus.COMPLETED.value and upload_session.created_job_id:
         job = await session.get(TranscriptionJob, upload_session.created_job_id)
         if job:
             return TranscriptionJobSummary.model_validate(job)
+
+    # Verify chunk completeness via manifest if available
+    manifest = storage.get_session_manifest(session_id)
+    chunks_dict = manifest.get("chunks", {})
+    if upload_session.total_chunks > 0 and len(chunks_dict) < upload_session.total_chunks:
+        missing_chunks = [i for i in range(upload_session.total_chunks) if str(i) not in chunks_dict]
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"Cannot finalize incomplete upload: required chunk {missing_chunks[0]} is missing "
+                f"({len(chunks_dict)}/{upload_session.total_chunks} chunks uploaded). "
+                f"Received {upload_session.uploaded_bytes} of {upload_session.file_size_bytes} bytes."
+            ),
+        )
 
     if upload_session.uploaded_bytes != upload_session.file_size_bytes:
         raise HTTPException(
@@ -413,14 +409,16 @@ async def finalize_upload_session(
 
     # Finalize, validate media, and atomically rename file
     try:
-        final_path, clean_orig_name, internal_name, actual_size = storage.finalize_part_file(
+        final_path, clean_orig_name, internal_name, actual_size, file_sha256 = storage.finalize_part_file(
             session_id=session_id,
             original_filename=upload_session.original_filename,
             expected_size=upload_session.file_size_bytes,
+            total_chunks=upload_session.total_chunks,
         )
     except HTTPException as exc:
         upload_session.status = UploadSessionStatus.FAILED.value
         upload_session.error_message = exc.detail
+        upload_session.updated_at = _utcnow()
         await session.commit()
         raise
 
@@ -450,13 +448,16 @@ async def finalize_upload_session(
     # Link session to job and mark completed
     upload_session.created_job_id = job.id
     upload_session.status = UploadSessionStatus.COMPLETED.value
+    upload_session.uploaded_bytes = actual_size
+    upload_session.uploaded_chunks = upload_session.total_chunks
+    upload_session.updated_at = _utcnow()
     await session.commit()
 
     # Enqueue job to background worker
     worker = get_transcription_worker()
     worker.enqueue_job(job.id)
 
-    logger.info("Successfully finalized upload session %s -> Created TranscriptionJob %s", session_id, job.id)
+    logger.info("Successfully finalized upload session %s -> Created TranscriptionJob %s (SHA256: %s)", session_id, job.id, file_sha256)
     return TranscriptionJobSummary.model_validate(job)
 
 
@@ -560,4 +561,77 @@ async def probe_session_media(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"Media probe failed: {exc}",
         )
+
+
+# ── Stale Upload Session Cleanup (Prompt 5.2D / P0-08) ───────────────
+
+async def cleanup_stale_upload_sessions(max_age_hours: int = 24) -> dict[str, int]:
+    """
+    Application lifecycle cleanup for stale resumable upload sessions.
+    Marks expired sessions in the database as CANCELLED and removes their disk artifacts.
+    Preserves active uploads and recently modified sessions.
+    """
+    storage = get_storage_manager()
+    session_factory = get_session_factory()
+    now = _to_utc_naive(_utcnow()) or datetime.utcnow()
+    cutoff_dt = now - timedelta(hours=max_age_hours)
+    one_hour_ago = now - timedelta(hours=1)
+
+    active_session_ids: set[str] = set()
+    cleaned_sessions_count = 0
+
+    async with session_factory() as db_session:
+        result = await db_session.execute(
+            select(UploadSession).where(
+                UploadSession.status.in_([
+                    UploadSessionStatus.ACTIVE.value,
+                    UploadSessionStatus.PAUSED.value,
+                    UploadSessionStatus.INTERRUPTED.value,
+                    UploadSessionStatus.VERIFYING.value,
+                    UploadSessionStatus.FAILED.value,
+                    UploadSessionStatus.CANCELLED.value,
+                ])
+            )
+        )
+        sessions = result.scalars().all()
+
+        for s in sessions:
+            s_updated = _to_utc_naive(s.updated_at)
+            s_expires = _to_utc_naive(s.expires_at)
+
+            # Active uploads updated recently (< 1 hour) are strictly preserved
+            is_recent = s_updated and (s_updated > one_hour_ago)
+            if s.status == UploadSessionStatus.ACTIVE.value and is_recent:
+                active_session_ids.add(s.id)
+                continue
+
+            # Check expiration: either expires_at <= now OR updated_at <= cutoff
+            is_expired = (s_expires and s_expires <= now) or (s_updated and s_updated <= cutoff_dt)
+            if is_expired:
+                storage.cancel_upload_part(s.id)
+                if s.status != UploadSessionStatus.CANCELLED.value:
+                    s.status = UploadSessionStatus.CANCELLED.value
+                    s.error_message = f"Upload session expired after {max_age_hours} hours of inactivity."
+                    s.updated_at = now
+                    cleaned_sessions_count += 1
+
+        await db_session.commit()
+
+    # Clean up disk artifacts
+    disk_cleanup = storage.cleanup_stale_uploads(
+        active_session_ids=active_session_ids, max_age_hours=max_age_hours
+    )
+
+    logger.info(
+        "Upload session cleanup finished: %d sessions expired in DB, %d files removed from disk (freed %d bytes)",
+        cleaned_sessions_count,
+        disk_cleanup["cleaned_files"],
+        disk_cleanup["freed_bytes"],
+    )
+    return {
+        "cleaned_sessions": cleaned_sessions_count,
+        "cleaned_files": disk_cleanup["cleaned_files"],
+        "freed_bytes": disk_cleanup["freed_bytes"],
+    }
+
 

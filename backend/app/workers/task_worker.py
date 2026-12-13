@@ -157,6 +157,7 @@ class TranscriptionWorker:
 
     async def _worker_loop(self) -> None:
         """Main worker queue consumer loop with periodic idle model unloading watchdog."""
+        last_upload_cleanup = time.time()
         while self._running:
             if self._queue is None:
                 break
@@ -171,6 +172,16 @@ class TranscriptionWorker:
                     self.engine_registry.check_idle_timeout(idle_sec)
                 except Exception as watchdog_err:
                     logger.debug("Idle watchdog check: %s", watchdog_err)
+
+                # Periodic stale upload cleanup (every 1 hour) (Prompt 5.2D)
+                now_ts = time.time()
+                if now_ts - last_upload_cleanup > 3600:
+                    last_upload_cleanup = now_ts
+                    try:
+                        from app.api.uploads import cleanup_stale_upload_sessions
+                        await cleanup_stale_upload_sessions(max_age_hours=self.settings.upload_session_expiry_hours)
+                    except Exception as upload_cleanup_err:
+                        logger.debug("Periodic upload cleanup notice: %s", upload_cleanup_err)
                 continue
             except Exception:
                 break
@@ -491,7 +502,8 @@ class TranscriptionWorker:
                 await session.commit()
                 self._emit_event(job_id, JobStatus.ASSEMBLING.value, "Assembling and deduplicating chunks", 92.0)
 
-                raw_assembled_text = assemble_chunks_text(chunk_texts)
+                chunk_times = [(c.start_time, c.end_time) for c in existing_chunks if c.raw_text]
+                raw_assembled_text = assemble_chunks_text(chunk_texts, chunk_times=chunk_times)
 
                 # 7. Format transcript
                 job.status = JobStatus.FORMATTING.value

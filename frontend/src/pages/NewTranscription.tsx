@@ -115,6 +115,8 @@ export const NewTranscription: React.FC = () => {
   const abortControllerRef = useRef<AbortController | null>(null);
   const isPausedRef = useRef<boolean>(false);
   const isCancelledRef = useRef<boolean>(false);
+  const isMountedRef = useRef<boolean>(true);
+  const isUploadingRef = useRef<boolean>(false);
 
   // Model Download State
   const [modelDownloading, setModelDownloading] = useState(false);
@@ -168,6 +170,17 @@ export const NewTranscription: React.FC = () => {
       setUploadError(e.message || 'Failed to start download');
     }
   };
+
+  // Component unmount lifecycle: cancel in-flight uploads and prevent zombie loops (Prompt 5.2D / P1-22)
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, []);
 
   useEffect(() => {
     async function loadConfigData() {
@@ -351,142 +364,101 @@ export const NewTranscription: React.FC = () => {
     startChunk: number = 0,
     totalChunksCount?: number
   ) => {
-    isPausedRef.current = false;
-    isCancelledRef.current = false;
-    setUploadError(null);
-
-    let sessionId = existingSessionId;
-    let nextChunk = startChunk;
-    const chunkSize = uploadChunkSizeBytes;
-    const computedTotalChunks = totalChunksCount || Math.max(1, Math.ceil(targetFile.size / chunkSize));
-    setTotalChunks(computedTotalChunks);
-
-    // 1. Session Initialization (if not resuming)
-    if (!sessionId) {
-      setUploadPhase('preparing');
-      try {
-        const sessionRes = await api.createUploadSession({
-          filename: targetFile.name,
-          file_size_bytes: targetFile.size,
-          chunk_size_bytes: chunkSize,
-          media_type: '.' + (targetFile.name.split('.').pop() || 'mp4').toLowerCase(),
-          engine: selectedEngine,
-          model: selectedModel,
-          device: selectedDevice,
-          mode: selectedMode,
-          processing_mode: processingMode,
-          output_audio_format: (processingMode === 'audio_only' || processingMode === 'audio_and_transcript') ? outputAudioFormat : undefined,
-          selected_audio_stream_index: selectedAudioStreamIndex,
-          resource_profile: resourceProfile,
-        });
-        sessionId = sessionRes.session_id;
-        nextChunk = sessionRes.uploaded_chunks;
-        setCurrentSessionId(sessionId);
-
-        const savedData: SavedUploadSession = {
-          sessionId,
-          filename: targetFile.name,
-          fileSize: targetFile.size,
-          totalChunks: sessionRes.total_chunks,
-          uploadedChunks: sessionRes.uploaded_chunks,
-          chunkSize,
-          engine: selectedEngine,
-          model: selectedModel,
-          device: selectedDevice,
-          mode: selectedMode,
-          processingMode,
-          outputAudioFormat,
-          selectedAudioStreamIndex,
-          resourceProfile,
-        };
-        localStorage.setItem('mixnote_resumable_upload_session', JSON.stringify(savedData));
-      } catch (err: any) {
-        setUploadPhase('failed');
-        setUploadError(err.message || 'Failed to initialize upload session on server.');
-        return;
-      }
-    } else {
-      setCurrentSessionId(sessionId);
+    // Prevent duplicate upload loops (Prompt 5.2D / P1-22)
+    if (isUploadingRef.current) {
+      return;
     }
+    isUploadingRef.current = true;
 
-    setUploadPhase('uploading');
+    try {
+      isPausedRef.current = false;
+      isCancelledRef.current = false;
+      if (isMountedRef.current) setUploadError(null);
 
-    let currentUploadedBytes = nextChunk * chunkSize;
-    if (nextChunk === computedTotalChunks) {
-      currentUploadedBytes = targetFile.size;
-    }
-    setUploadedBytes(currentUploadedBytes);
-    setUploadPercent(Math.min(100, Math.round((currentUploadedBytes / targetFile.size) * 100)));
+      let sessionId = existingSessionId;
+      let nextChunk = startChunk;
+      const chunkSize = uploadChunkSizeBytes;
+      const computedTotalChunks = totalChunksCount || Math.max(1, Math.ceil(targetFile.size / chunkSize));
+      if (isMountedRef.current) setTotalChunks(computedTotalChunks);
 
-    let lastTime = Date.now();
-    let lastBytesSample = currentUploadedBytes;
-    let smoothedSpeed = 0;
-
-    // 2. Sequential Chunk Upload Loop
-    for (let chunkIdx = nextChunk; chunkIdx < computedTotalChunks; chunkIdx++) {
-      if (isPausedRef.current) {
-        setUploadPhase('paused');
+      // 1. Session Initialization (if not resuming)
+      if (!sessionId) {
+        if (isMountedRef.current) setUploadPhase('preparing');
         try {
-          await api.pauseUploadSession(sessionId);
-        } catch {}
-        return;
-      }
+          const sessionRes = await api.createUploadSession({
+            filename: targetFile.name,
+            file_size_bytes: targetFile.size,
+            chunk_size_bytes: chunkSize,
+            media_type: '.' + (targetFile.name.split('.').pop() || 'mp4').toLowerCase(),
+            engine: selectedEngine,
+            model: selectedModel,
+            device: selectedDevice,
+            mode: selectedMode,
+            processing_mode: processingMode,
+            output_audio_format: (processingMode === 'audio_only' || processingMode === 'audio_and_transcript') ? outputAudioFormat : undefined,
+            selected_audio_stream_index: selectedAudioStreamIndex,
+            resource_profile: resourceProfile,
+          });
 
-      if (isCancelledRef.current) {
-        setUploadPhase('idle');
-        return;
-      }
-
-      const start = chunkIdx * chunkSize;
-      const end = Math.min(targetFile.size, start + chunkSize);
-      const chunkBlob = targetFile.slice(start, end);
-
-      setCurrentChunkIndex(chunkIdx);
-      abortControllerRef.current = new AbortController();
-
-      try {
-        const chunkRes = await api.uploadChunk(
-          sessionId,
-          chunkIdx,
-          chunkBlob,
-          (loadedBytes) => {
-            if (!isPausedRef.current && !isCancelledRef.current) {
-              const intraUploaded = start + loadedBytes;
-              const intraPct = Math.min(99.9, Math.round((intraUploaded / targetFile.size) * 100));
-              setUploadPercent(intraPct);
-              setUploadedBytes(intraUploaded);
-
-              const now = Date.now();
-              const elapsed = (now - lastTime) / 1000;
-              if (elapsed > 0.4) {
-                const speed = (intraUploaded - lastBytesSample) / elapsed;
-                smoothedSpeed = smoothedSpeed === 0 ? speed : 0.75 * smoothedSpeed + 0.25 * speed;
-                setUploadSpeedBps(smoothedSpeed);
-                const remaining = targetFile.size - intraUploaded;
-                setEtaSeconds(smoothedSpeed > 1024 ? remaining / smoothedSpeed : null);
-                lastTime = now;
-                lastBytesSample = intraUploaded;
-              }
-            }
-          },
-          abortControllerRef.current.signal
-        );
-
-        currentUploadedBytes = chunkRes.uploaded_bytes;
-        setUploadedBytes(currentUploadedBytes);
-        setCurrentChunkIndex(chunkRes.uploaded_chunks);
-        setUploadPercent(Math.min(100, Math.round((currentUploadedBytes / targetFile.size) * 100)));
-
-        // Update local storage progress
-        try {
-          const rawSaved = localStorage.getItem('mixnote_resumable_upload_session');
-          if (rawSaved) {
-            const saved = JSON.parse(rawSaved);
-            saved.uploadedChunks = chunkRes.uploaded_chunks;
-            localStorage.setItem('mixnote_resumable_upload_session', JSON.stringify(saved));
+          if (!isMountedRef.current || isCancelledRef.current) {
+            return;
           }
-        } catch {}
-      } catch (err: any) {
+
+          sessionId = sessionRes.session_id;
+          nextChunk = sessionRes.uploaded_chunks;
+          setCurrentSessionId(sessionId);
+
+          const savedData: SavedUploadSession = {
+            sessionId,
+            filename: targetFile.name,
+            fileSize: targetFile.size,
+            totalChunks: sessionRes.total_chunks,
+            uploadedChunks: sessionRes.uploaded_chunks,
+            chunkSize,
+            engine: selectedEngine,
+            model: selectedModel,
+            device: selectedDevice,
+            mode: selectedMode,
+            processingMode,
+            outputAudioFormat,
+            selectedAudioStreamIndex,
+            resourceProfile,
+          };
+          localStorage.setItem('mixnote_resumable_upload_session', JSON.stringify(savedData));
+        } catch (err: any) {
+          if (isMountedRef.current) {
+            setUploadPhase('failed');
+            setUploadError(err.message || 'Failed to initialize upload session on server.');
+          }
+          return;
+        }
+      } else {
+        if (isMountedRef.current) setCurrentSessionId(sessionId);
+      }
+
+      if (!isMountedRef.current || isCancelledRef.current) {
+        return;
+      }
+
+      setUploadPhase('uploading');
+
+      let currentUploadedBytes = nextChunk * chunkSize;
+      if (nextChunk === computedTotalChunks) {
+        currentUploadedBytes = targetFile.size;
+      }
+      setUploadedBytes(currentUploadedBytes);
+      setUploadPercent(Math.min(100, Math.round((currentUploadedBytes / targetFile.size) * 100)));
+
+      let lastTime = Date.now();
+      let lastBytesSample = currentUploadedBytes;
+      let smoothedSpeed = 0;
+
+      // 2. Sequential Chunk Upload Loop
+      for (let chunkIdx = nextChunk; chunkIdx < computedTotalChunks; chunkIdx++) {
+        if (!isMountedRef.current) {
+          return;
+        }
+
         if (isPausedRef.current) {
           setUploadPhase('paused');
           try {
@@ -494,30 +466,114 @@ export const NewTranscription: React.FC = () => {
           } catch {}
           return;
         }
+
         if (isCancelledRef.current) {
           setUploadPhase('idle');
           return;
         }
 
-        // Interrupted by network error or server drop
-        setUploadPhase('interrupted');
-        setUploadError(
-          err.message || 'Upload interrupted due to network issue. Click Resume to continue where you left off.'
-        );
+        const start = chunkIdx * chunkSize;
+        const end = Math.min(targetFile.size, start + chunkSize);
+        const chunkBlob = targetFile.slice(start, end);
+
+        setCurrentChunkIndex(chunkIdx);
+        abortControllerRef.current = new AbortController();
+
+        try {
+          const chunkRes = await api.uploadChunk(
+            sessionId,
+            chunkIdx,
+            chunkBlob,
+            (loadedBytes) => {
+              if (isMountedRef.current && !isPausedRef.current && !isCancelledRef.current) {
+                const intraUploaded = start + loadedBytes;
+                const intraPct = Math.min(99.9, Math.round((intraUploaded / targetFile.size) * 100));
+                setUploadPercent(intraPct);
+                setUploadedBytes(intraUploaded);
+
+                const now = Date.now();
+                const elapsed = (now - lastTime) / 1000;
+                if (elapsed > 0.4) {
+                  const speed = (intraUploaded - lastBytesSample) / elapsed;
+                  smoothedSpeed = smoothedSpeed === 0 ? speed : 0.75 * smoothedSpeed + 0.25 * speed;
+                  setUploadSpeedBps(smoothedSpeed);
+                  const remaining = targetFile.size - intraUploaded;
+                  setEtaSeconds(smoothedSpeed > 1024 ? remaining / smoothedSpeed : null);
+                  lastTime = now;
+                  lastBytesSample = intraUploaded;
+                }
+              }
+            },
+            abortControllerRef.current.signal
+          );
+
+          if (!isMountedRef.current || isCancelledRef.current) {
+            return;
+          }
+
+          currentUploadedBytes = chunkRes.uploaded_bytes;
+          setUploadedBytes(currentUploadedBytes);
+          setCurrentChunkIndex(chunkRes.uploaded_chunks);
+          setUploadPercent(Math.min(100, Math.round((currentUploadedBytes / targetFile.size) * 100)));
+
+          // Update local storage progress
+          try {
+            const rawSaved = localStorage.getItem('mixnote_resumable_upload_session');
+            if (rawSaved) {
+              const saved = JSON.parse(rawSaved);
+              saved.uploadedChunks = chunkRes.uploaded_chunks;
+              localStorage.setItem('mixnote_resumable_upload_session', JSON.stringify(saved));
+            }
+          } catch {}
+        } catch (err: any) {
+          if (!isMountedRef.current) {
+            return;
+          }
+          if (isPausedRef.current) {
+            setUploadPhase('paused');
+            try {
+              await api.pauseUploadSession(sessionId);
+            } catch {}
+            return;
+          }
+          if (isCancelledRef.current) {
+            setUploadPhase('idle');
+            return;
+          }
+          if (abortControllerRef.current?.signal.aborted) {
+            return;
+          }
+
+          // Interrupted by network error or server drop
+          setUploadPhase('interrupted');
+          setUploadError(
+            err.message || 'Upload interrupted due to network issue. Click Resume to continue where you left off.'
+          );
+          return;
+        }
+      }
+
+      if (!isMountedRef.current || isCancelledRef.current) {
         return;
       }
-    }
 
-    // 3. Verifying media container & promoting file atomically
-    setUploadPhase('verifying');
-    try {
-      const job = await api.finalizeUploadSession(sessionId);
-      setUploadPhase('completed');
-      localStorage.removeItem('mixnote_resumable_upload_session');
-      navigate(`/queue?highlight=${job.id}`);
-    } catch (err: any) {
-      setUploadPhase('failed');
-      setUploadError(err.message || 'Failed to verify or finalize media file on server.');
+      // 3. Verifying media container & promoting file atomically
+      setUploadPhase('verifying');
+      try {
+        const job = await api.finalizeUploadSession(sessionId);
+        if (isMountedRef.current) {
+          setUploadPhase('completed');
+          localStorage.removeItem('mixnote_resumable_upload_session');
+          navigate(`/queue?highlight=${job.id}`);
+        }
+      } catch (err: any) {
+        if (isMountedRef.current) {
+          setUploadPhase('failed');
+          setUploadError(err.message || 'Failed to verify or finalize media file on server.');
+        }
+      }
+    } finally {
+      isUploadingRef.current = false;
     }
   };
 

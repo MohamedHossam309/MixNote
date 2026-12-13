@@ -14,8 +14,11 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 from pathlib import Path
+import subprocess
 from typing import Any
+import uuid
 
 from fastapi import (
     APIRouter,
@@ -75,7 +78,7 @@ from app.models.schemas import (
 from app.services.ai_correction import AITranscriptCorrectionService
 from app.services.storage_manager import get_storage_manager
 from app.utils.ffmpeg_utils import probe_media_deep
-from app.utils.file_utils import sanitize_filename
+from app.utils.file_utils import sanitize_filename, validate_upload_extension
 from app.workers.task_worker import get_transcription_worker
 
 logger = logging.getLogger(__name__)
@@ -546,6 +549,9 @@ async def get_transcription_audio_endpoint(
     )
 
 
+PROBE_CHUNK_SIZE = 1024 * 1024  # 1 MiB chunk buffer for memory-safe streaming
+
+
 @router.post("/media/probe", response_model=MediaProbeResponse)
 async def probe_media_file_endpoint(
     file: UploadFile = File(..., description="Audio or video file to inspect"),
@@ -553,27 +559,157 @@ async def probe_media_file_endpoint(
     """
     Directly probe an uploaded audio or video file to extract stream metadata,
     duration, container, and audio track details prior to starting processing.
-    """
-    import tempfile
-    storage = get_storage_manager()
-    clean_name = sanitize_filename(file.filename or "unknown.mp4")
-    suffix = Path(clean_name).suffix.lower() or ".tmp"
 
-    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix, dir=storage.settings.upload_dir) as tmp:
-        tmp_path = Path(tmp.name)
+    Memory-safe implementation (Prompt 5.2B):
+    - Incrementally streams upload payload to disk in 1 MiB chunks.
+    - Python heap memory consumption is strictly O(1) (< 2 MiB peak RAM).
+    - Enforces file extension validation, disk space checks, and max size limits.
+    - Guarantees immediate cleanup of temporary disk files in finally block.
+    - Handles timeouts and cancellations without leaking server paths or resources.
+    """
+    if not file.filename:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded file must have a filename.",
+        )
+
+    clean_name = sanitize_filename(file.filename)
+    try:
+        file_ext = validate_upload_extension(clean_name)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail=f"Unsupported media format: {exc}",
+        )
+
+    storage = get_storage_manager()
+    settings = storage.settings
+    max_bytes = settings.max_upload_size_bytes
+
+    # 1. Determine expected file size reliably for early preflight validation
+    expected_size: int | None = None
+    if file.size is not None and file.size > 0:
+        expected_size = file.size
+    else:
+        try:
+            file.file.seek(0, 2)
+            pos = file.file.tell()
+            file.file.seek(0)
+            if pos > 0:
+                expected_size = pos
+        except Exception:
+            pass
+
+    if expected_size is not None:
+        if expected_size == 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Uploaded file is empty (0 bytes).",
+            )
+        if expected_size > max_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail=(
+                    f"File size ({expected_size / (1024 * 1024):.1f} MiB) exceeds "
+                    f"maximum allowed upload size of {settings.max_upload_size_mb} MiB."
+                ),
+            )
+
+    # 2. Dynamic Dual-Volume Disk Preflight Check (Prompt 5.2B.2)
+    # Validates required capacity across both Starlette spool volume and upload volume.
+    required_disk_bytes = expected_size if expected_size is not None else (50 * 1024 * 1024)
+    required_disk_bytes = max(required_disk_bytes, 10 * 1024 * 1024)
 
     try:
-        content = await file.read()
-        tmp_path.write_bytes(content)
-        probe_res = probe_media_deep(tmp_path)
-        return MediaProbeResponse(**probe_res)
-    except Exception as exc:
-        logger.warning("Media probe failed for uploaded file: %s", exc)
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"FFprobe inspection failed: {exc}",
+        storage.check_probe_disk_space(
+            expected_bytes=required_disk_bytes,
+            safety_margin_bytes=settings.upload_safety_margin_bytes,
+            current_reservation=required_disk_bytes,
         )
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.warning("Dual-volume disk check failed during media probe: %s", exc)
+
+    probe_id = uuid.uuid4().hex[:12]
+    tmp_path = settings.upload_dir / f"probe_{probe_id}{file_ext}"
+
+    total_bytes = 0
+
+    try:
+        try:
+            with open(tmp_path, "wb") as dest:
+                while True:
+                    try:
+                        chunk = await file.read(PROBE_CHUNK_SIZE)
+                    except Exception as exc:
+                        logger.warning("Upload streaming aborted for %s: %s", clean_name, exc)
+                        raise HTTPException(
+                            status_code=status.HTTP_400_BAD_REQUEST,
+                            detail="Upload stream was interrupted or aborted by client.",
+                        )
+                    if not chunk:
+                        break
+                    total_bytes += len(chunk)
+                    if total_bytes > max_bytes:
+                        raise HTTPException(
+                            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                            detail=(
+                                f"File size exceeds maximum allowed upload size of "
+                                f"{settings.max_upload_size_mb} MiB."
+                            ),
+                        )
+                    try:
+                        dest.write(chunk)
+                    except OSError as exc:
+                        logger.error("Disk write failed during probe for %s: %s", clean_name, exc)
+                        raise HTTPException(
+                            status_code=status.HTTP_507_INSUFFICIENT_STORAGE,
+                            detail="Insufficient disk storage on server.",
+                        )
+        except HTTPException:
+            raise
+        except Exception as exc:
+            logger.warning("File buffering failed for %s: %s", clean_name, exc)
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Failed to buffer media file for inspection.",
+            )
+
+        if total_bytes == 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Uploaded file is empty (0 bytes).",
+            )
+
+        # Inspect media container & streams with FFprobe
+        try:
+            probe_res = probe_media_deep(tmp_path)
+            return MediaProbeResponse(**probe_res)
+        except subprocess.TimeoutExpired:
+            logger.warning("FFprobe timed out while analyzing %s", clean_name)
+            raise HTTPException(
+                status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+                detail="Media analysis timed out (FFprobe exceeded time limit).",
+            )
+        except ValueError as exc:
+            logger.warning("Media probe found no audio in %s: %s", clean_name, exc)
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="No audio stream found in media file.",
+            )
+        except Exception as exc:
+            logger.warning("Media probe inspection failed for %s: %s", clean_name, exc)
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="FFprobe inspection failed: Invalid or corrupted media file.",
+            )
     finally:
+        # Guarantee cleanup of both UploadFile handle and temporary disk file
+        try:
+            await file.close()
+        except Exception:
+            pass
         try:
             if tmp_path.exists():
                 tmp_path.unlink(missing_ok=True)

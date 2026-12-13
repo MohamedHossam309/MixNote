@@ -166,14 +166,14 @@ class TestLargeFileUploads:
         assert part_path.exists()
         assert part_path.stat().st_size == 0
 
-        # 2. Try to upload chunk 2 out of order (expecting chunk 0)
+        # 2. Try to upload out-of-range chunk index (expecting range 0..2)
         res_err = client.put(
-            f"/api/v1/uploads/sessions/{session_id}/chunks/2",
+            f"/api/v1/uploads/sessions/{session_id}/chunks/99",
             content=file_bytes[3000:4000],
             headers={"Content-Type": "application/octet-stream"},
         )
         assert res_err.status_code == 400
-        assert "Invalid chunk ordering" in res_err.json()["detail"]
+        assert "Invalid chunk index" in res_err.json()["detail"]
 
         # 3. Upload chunk 0 (1500 bytes)
         res_c0 = client.put(
